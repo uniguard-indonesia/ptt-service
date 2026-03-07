@@ -67,6 +67,11 @@ android {
     sourceSets.main.jniLibs.srcDir 'src/main/libs/'
     sourceSets.main.jni.srcDirs = [] // Disable NDK build support until it supports multiple modules.
 
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
     // Need to enable this when defaultConfig below contains some custom BuildConfig
     buildFeatures {
         buildConfig = true
