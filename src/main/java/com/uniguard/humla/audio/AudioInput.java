@@ -17,8 +17,12 @@
 
 package com.uniguard.humla.audio;
 
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
+import android.media.audiofx.AcousticEchoCanceler;
 import android.util.Log;
 
 import com.uniguard.humla.exception.AudioInitializationException;
@@ -36,14 +40,18 @@ public class AudioInput implements Runnable {
     // AudioRecord state
     private AudioInputListener mListener;
     private AudioRecord mAudioRecord;
+    private final String mEchoCancellationMethod;
+    private AcousticEchoCanceler aec;
     private final int mFrameSize;
 
     private Thread mRecordThread;
     private boolean mRecording;
 
-    public AudioInput(AudioInputListener listener, int audioSource, int targetSampleRate)
+    public AudioInput(Context context, AudioInputListener listener, int audioSource, int targetSampleRate,
+                      String echoCancellationMethod)
             throws NativeAudioException, AudioInitializationException {
         mListener = listener;
+        this.mEchoCancellationMethod = echoCancellationMethod;
 
         // Attempt to construct an AudioRecord with the target sample rate first.
         // If it fails, keep producing AudioRecord instances until we find one that initializes
@@ -52,7 +60,10 @@ public class AudioInput implements Runnable {
         for (int i = 0; i < SAMPLE_RATES.length + 1; i++) {
             int sampleRate = i == 0 ? targetSampleRate : SAMPLE_RATES[i - 1];
             try {
-                mAudioRecord = setupAudioRecord(sampleRate, audioSource);
+                mAudioRecord = setupAudioRecord(context, sampleRate, audioSource);
+                if (enableEchoCancellation()) {
+                    Log.w(TAG, "echo cancellation enabled: " + mEchoCancellationMethod);
+                }
                 break;
             } catch (AudioInitializationException e) {
                 // Continue iteration, probing for a supported sample rate.
@@ -68,26 +79,71 @@ public class AudioInput implements Runnable {
         mFrameSize = (sampleRate * AudioHandler.FRAME_SIZE) / AudioHandler.SAMPLE_RATE;
     }
 
-    private static AudioRecord setupAudioRecord(int sampleRate, int audioSource) throws AudioInitializationException {
-        int minBufferSize = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO,
-                                                                AudioFormat.ENCODING_PCM_16BIT);
-        if (minBufferSize <= 0)
-            throw new AudioInitializationException("Invalid buffer size returned (unsupported sample rate).");
 
-        AudioRecord audioRecord;
+    private static AudioRecord setupAudioRecord(Context context, int sampleRate, int audioSource)
+            throws AudioInitializationException {
+
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            throw new AudioInitializationException("RECORD_AUDIO permission not granted");
+        }
+
+        int minBufferSize = AudioRecord.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT);
+
+        if (minBufferSize <= 0) {
+            throw new AudioInitializationException(
+                    "Unsupported sample rate: " + sampleRate);
+        }
+
+        int bufferSize = minBufferSize * 2;
+
         try {
-            audioRecord = new AudioRecord(audioSource, sampleRate, AudioFormat.CHANNEL_IN_MONO,
-                                                 AudioFormat.ENCODING_PCM_16BIT, minBufferSize);
-        } catch (IllegalArgumentException e) {
-            throw new AudioInitializationException(e);
-        }
+            AudioRecord audioRecord = new AudioRecord.Builder()
+                    .setAudioSource(audioSource)
+                    .setAudioFormat(
+                            new AudioFormat.Builder()
+                                    .setSampleRate(sampleRate)
+                                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                    .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                                    .build())
+                    .setBufferSizeInBytes(bufferSize)
+                    .build();
 
-        if(audioRecord.getState() == AudioRecord.STATE_UNINITIALIZED) {
-            audioRecord.release();
-            throw new AudioInitializationException("AudioRecord failed to initialize!");
-        }
+            if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
+                audioRecord.release();
+                throw new AudioInitializationException("AudioRecord failed to initialize");
+            }
 
-        return audioRecord;
+            return audioRecord;
+
+        } catch (Exception e) {
+            throw new AudioInitializationException("Failed creating AudioRecord", e);
+        }
+    }
+    private boolean enableEchoCancellation() {
+        if (mEchoCancellationMethod.equals("system") /* android.media.audiofx.AcousticEchoCanceler */) {
+            if (!AcousticEchoCanceler.isAvailable()) {
+                Log.e(TAG, "could not enable system AEC: not available");
+                return false;
+            }
+            if (aec != null) {
+                aec.release();
+            }
+            aec = AcousticEchoCanceler.create(mAudioRecord.getAudioSessionId());
+            if (aec == null) {
+                Log.e(TAG, "could not enable system AEC: create failed");
+                return false;
+            }
+            aec.setEnabled(true);
+            return true;
+        } else if (mEchoCancellationMethod.equals("none")) {
+            Log.w(TAG, "echocancellation not enabled by user");
+        } else {
+            Log.w(TAG, "ignoring unknown echocancellation method: " + mEchoCancellationMethod);
+        }
+        return false;
     }
 
     /**
@@ -124,6 +180,10 @@ public class AudioInput implements Runnable {
     public void shutdown() {
         stopRecording();
         if(mAudioRecord != null) {
+            if (aec != null) {
+                aec.release();
+                aec = null;
+            }
             mAudioRecord.release();
             mAudioRecord = null;
         }
