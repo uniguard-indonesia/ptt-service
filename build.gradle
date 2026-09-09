@@ -60,12 +60,15 @@ allprojects {
 android {
     namespace = 'com.uniguard.humla'
 
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = '25.1.8937393'
     //buildToolsVersion '29.0.3'
 
-    sourceSets.main.jniLibs.srcDir 'src/main/libs/'
-    sourceSets.main.jni.srcDirs = [] // Disable NDK build support until it supports multiple modules.
+    sourceSets {
+        main {
+            jniLibs.srcDir 'src/main/libs/'
+        }
+    }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
@@ -81,7 +84,7 @@ android {
         testApplicationId "com.uniguard.humla.test"
         testInstrumentationRunner "android.test.InstrumentationTestRunner"
         minSdkVersion 24
-        targetSdk 36
+        targetSdk 37
 
 //        ndk {
 //            abiFilters "armeabi", "armeabi-v7a", "x86"
@@ -91,16 +94,18 @@ android {
     }
 
     // Trigger NDK build on java compilation task.
-    task ndkBuild(type: Exec) {
-        def ndkExe = "$project.android.ndkDirectory/ndk-build"
+    tasks.register('ndkBuild', Exec) {
+        def ndkExe = "$android.ndkDirectory/ndk-build"
+
         if (DefaultNativePlatform.getCurrentOperatingSystem().isWindows()) {
             ndkExe += '.cmd'
         }
+
         commandLine ndkExe, '-C', file('src/main/jni/').absolutePath
     }
 
-    tasks.withType(JavaCompile) {
-        compileTask -> compileTask.dependsOn ndkBuild
+    tasks.withType(JavaCompile).configureEach {
+        dependsOn tasks.named('ndkBuild')
     }
 
     lint {
