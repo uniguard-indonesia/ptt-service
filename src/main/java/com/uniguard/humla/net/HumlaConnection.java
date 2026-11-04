@@ -672,13 +672,19 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
 
     @Override
     public void onUDPDataReceived(byte[] data) {
-        if(mServerVersion == 0x10202) applyLegacyCodecWorkaround(data);
-        int dataType = data[0] >> 5 & 0x7;
-        if(dataType < 0 || dataType > HumlaUDPMessageType.values().length - 1) return; // Discard invalid data types
-        HumlaUDPMessageType udpDataType = HumlaUDPMessageType.values()[dataType];
+        try {
+            if(mServerVersion == 0x10202) applyLegacyCodecWorkaround(data);
+            int dataType = data[0] >> 5 & 0x7;
+            if(dataType < 0 || dataType > HumlaUDPMessageType.values().length - 1) return; // Discard invalid data types
+            HumlaUDPMessageType udpDataType = HumlaUDPMessageType.values()[dataType];
 
-        for(HumlaUDPMessageListener handler : mUDPHandlers) {
-            broadcastUDPMessage(handler, data, udpDataType);
+            for(HumlaUDPMessageListener handler : mUDPHandlers) {
+                broadcastUDPMessage(handler, data, udpDataType);
+            }
+        } catch (RuntimeException e) {
+            // A malformed (or empty) datagram is dropped; voice data is loss-tolerant, so it must
+            // not take the connection down.
+            Log.w(TAG, "Dropping malformed UDP packet: " + e);
         }
     }
 
