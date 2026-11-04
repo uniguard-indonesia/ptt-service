@@ -622,6 +622,11 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
             }
         } catch (InvalidProtocolBufferException e) {
             e.printStackTrace();
+        } catch (RuntimeException e) {
+            // A bad message must end the connection, not crash the app (we run on the main thread).
+            Log.e(TAG, "Unexpected error while handling " + type, e);
+            handleFatalException(new HumlaException("Unexpected error while handling a server message", e,
+                    HumlaException.HumlaDisconnectReason.CONNECTION_ERROR));
         }
     }
 
@@ -629,13 +634,20 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
     public void onTCPConnectionEstablished() {
         mConnected = true;
 
-        // Attempt to start UDP thread once connected.
-        if (!shouldForceTCP()) {
-            mUDP = new HumlaUDP(mCryptState, this, mMainHandler);
-            mUDP.connect(mHost, mPort);
-        }
+        try {
+            // Attempt to start UDP thread once connected.
+            if (!shouldForceTCP()) {
+                mUDP = new HumlaUDP(mCryptState, this, mMainHandler);
+                mUDP.connect(mHost, mPort);
+            }
 
-        if (mListener != null) mListener.onConnectionEstablished();
+            if (mListener != null) mListener.onConnectionEstablished();
+        } catch (RuntimeException e) {
+            // e.g. invalid server settings while authenticating: fail the connection, don't crash.
+            Log.e(TAG, "Unexpected error while establishing the connection", e);
+            handleFatalException(new HumlaException("Unexpected error while connecting to the server", e,
+                    HumlaException.HumlaDisconnectReason.CONNECTION_ERROR));
+        }
     }
 
     @Override
