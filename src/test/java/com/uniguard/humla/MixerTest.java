@@ -1,13 +1,13 @@
-package se.lublin.humla.test;
+package com.uniguard.humla;
 
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import se.lublin.humla.audio.BasicClippingShortMixer;
-import se.lublin.humla.audio.IAudioMixer;
-import se.lublin.humla.audio.IAudioMixerSource;
+import com.uniguard.humla.audio.BasicClippingShortMixer;
+import com.uniguard.humla.audio.IAudioMixer;
+import com.uniguard.humla.audio.IAudioMixerSource;
 
 /**
  * Created by andrew on 16/07/15.

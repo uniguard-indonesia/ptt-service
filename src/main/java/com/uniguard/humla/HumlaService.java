@@ -142,7 +142,19 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
     private byte mVoiceTargetId;
     private WhisperTargetList mWhisperTargetList;
 
+    private static final long WAKELOCK_TIMEOUT_MS = 10 * 60 * 1000L;
+    private static final long WAKELOCK_RENEW_MS = 5 * 60 * 1000L;
+
     private PowerManager.WakeLock mWakeLock;
+    private final Runnable mWakeLockRenewal = new Runnable() {
+        @Override
+        public void run() {
+            if (mWakeLock.isHeld()) {
+                mWakeLock.acquire(WAKELOCK_TIMEOUT_MS);
+                mHandler.postDelayed(this, WAKELOCK_RENEW_MS);
+            }
+        }
+    };
     private Handler mHandler;
     private HumlaCallbacks mCallbacks;
 
@@ -211,7 +223,7 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
                                 currentUser.setTalkState(talking ? TalkState.TALKING : TalkState.PASSIVE);
                                 mCallbacks.onUserTalkStateUpdated(currentUser);
                             } catch (NotSynchronizedException e) {
-                                e.printStackTrace();
+                                Log.e(TAG, "Unexpected error", e);
                             }
                         }
                     });
@@ -262,6 +274,7 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
         super.onCreate();
         PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
         mWakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Humla:HumlaService");
+        mWakeLock.setReferenceCounted(false); // renewing must not need a matching release each time
         mHandler = new Handler(getMainLooper());
         mCallbacks = new HumlaCallbacks();
         mAudioBuilder = new AudioHandler.Builder()
@@ -281,9 +294,18 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
         AndroidUsingLinkProperties.setup(this);
     }
 
+    /** Stops renewing and releases the wake lock (safe to call when it is not held). */
+    private void releaseWakeLock() {
+        mHandler.removeCallbacks(mWakeLockRenewal);
+        if (mWakeLock.isHeld()) {
+            mWakeLock.release();
+        }
+    }
+
     @Override
     public void onDestroy() {
         super.onDestroy();
+        releaseWakeLock();
         try {
             unregisterReceiver(mBluetoothReceiver);
         } catch (IllegalArgumentException e) {
@@ -318,7 +340,7 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
 
             mConnection.connect(mServer.getSrvHost(), mServer.getSrvPort());
         } catch (HumlaException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
             mCallbacks.onDisconnected(e);
         }
     }
@@ -383,7 +405,11 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
         mConnectionState = ConnectionState.CONNECTED;
 
         Log.v(TAG, "Connected");
-        mWakeLock.acquire();
+        // Held with a short timeout and renewed while connected, so a missed release can only keep
+        // the CPU awake for a few minutes instead of forever.
+        mWakeLock.acquire(WAKELOCK_TIMEOUT_MS);
+        mHandler.removeCallbacks(mWakeLockRenewal);
+        mHandler.postDelayed(mWakeLockRenewal, WAKELOCK_RENEW_MS);
 
         try {
             mAudioHandler = mAudioBuilder.initialize(
@@ -393,7 +419,7 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
             mConnection.addTCPMessageHandlers(mAudioHandler);
             mConnection.addUDPMessageHandlers(mAudioHandler);
         } catch (AudioException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
             onConnectionWarning(e.getMessage());
         } catch (NotSynchronizedException e) {
             throw new RuntimeException("Connection should be synchronized in callback for synchronization!", e);
@@ -420,9 +446,7 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
             mConnectionState = ConnectionState.DISCONNECTED;
         }
 
-        if(mWakeLock.isHeld()) {
-            mWakeLock.release();
-        }
+        releaseWakeLock();
 
         if (mAudioHandler != null) {
             mAudioHandler.shutdown();
@@ -663,7 +687,7 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
             try {
                 createAudioHandler();
             } catch (AudioException e) {
-                e.printStackTrace();
+                Log.e(TAG, "Unexpected error", e);
             }
         }
     }
@@ -676,7 +700,7 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
             try {
                 createAudioHandler();
             } catch (AudioException e) {
-                e.printStackTrace();
+                Log.e(TAG, "Unexpected error", e);
             }
         }
     }

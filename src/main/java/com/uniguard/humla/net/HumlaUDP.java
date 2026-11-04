@@ -191,13 +191,13 @@ public class HumlaUDP implements Runnable {
             mSendQueue.add(packet);
         } catch (BadPaddingException e) {
             // TODO
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
         } catch (IllegalBlockSizeException e) {
             // TODO
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
         } catch (ShortBufferException e) {
             // TODO
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
         }
     }
 
@@ -244,7 +244,7 @@ public class HumlaUDP implements Runnable {
                     DatagramPacket packet = mQueue.take();
                     mSocket.send(packet);
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    Log.e(TAG, "Unexpected error", e);
                 } catch (InterruptedException e) {
                     // Our datagram thread interrupted us. We should stop reading.
                     interrupted = true;

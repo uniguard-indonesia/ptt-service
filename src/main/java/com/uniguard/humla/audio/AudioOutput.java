@@ -106,7 +106,7 @@ public class AudioOutput implements Runnable, AudioOutputSpeech.TalkStateListene
         try {
             mThread.join();
         } catch (InterruptedException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
         }
         mThread = null;
 
@@ -146,7 +146,7 @@ public class AudioOutput implements Runnable, AudioOutputSpeech.TalkStateListene
                     try {
                         mInactiveLock.wait();
                     } catch (InterruptedException e) {
-                        e.printStackTrace();
+                        Log.e(TAG, "Unexpected error", e);
                     }
 
                     mAudioTrack.play();
@@ -187,10 +187,10 @@ public class AudioOutput implements Runnable, AudioOutputSpeech.TalkStateListene
                 }
             }
         } catch (InterruptedException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
             return false;
         } catch (ExecutionException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
             return false;
         } finally {
             mPacketLock.unlock();
@@ -228,7 +228,7 @@ public class AudioOutput implements Runnable, AudioOutputSpeech.TalkStateListene
                     aop = new AudioOutputSpeech(user, messageType, mBufferSize, this);
                 } catch (NativeAudioException e) {
                     Log.v(TAG, "Failed to create audio user " + user.getName());
-                    e.printStackTrace();
+                    Log.e(TAG, "Unexpected error", e);
                     return;
                 }
                 Log.v(TAG, "Created audio user " + user.getName());

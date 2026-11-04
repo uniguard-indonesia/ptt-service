@@ -17,6 +17,7 @@
 
 package com.uniguard.humla.net;
 
+import android.util.Log;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
@@ -39,6 +40,7 @@ import javax.crypto.spec.SecretKeySpec;
  * Created by andrew on 24/06/13.
  */
 public class CryptState {
+    private static final String TAG = "CryptState";
     public static final int AES_BLOCK_SIZE = 16;
     private static final String AES_TRANSFORMATION = "AES/ECB/NoPadding";
 
@@ -98,10 +100,10 @@ public class CryptState {
             mEncryptCipher = Cipher.getInstance(AES_TRANSFORMATION);
             mDecryptCipher = Cipher.getInstance(AES_TRANSFORMATION);
         } catch (final NoSuchAlgorithmException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
             return;
         } catch (final NoSuchPaddingException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
             return;
         }
 

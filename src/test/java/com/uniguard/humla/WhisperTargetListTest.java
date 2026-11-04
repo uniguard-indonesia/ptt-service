@@ -15,15 +15,15 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package se.lublin.humla.test;
+package com.uniguard.humla;
 
 import junit.framework.TestCase;
 import static org.junit.Assert.assertThrows;
 
-import se.lublin.humla.model.Channel;
-import se.lublin.humla.model.WhisperTarget;
-import se.lublin.humla.model.WhisperTargetChannel;
-import se.lublin.humla.model.WhisperTargetList;
+import com.uniguard.humla.model.Channel;
+import com.uniguard.humla.model.WhisperTarget;
+import com.uniguard.humla.model.WhisperTargetChannel;
+import com.uniguard.humla.model.WhisperTargetList;
 
 /**
  * Tests the Whisper target list model.

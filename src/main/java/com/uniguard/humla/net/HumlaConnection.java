@@ -499,7 +499,7 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
         mExceptionHandled = true;
         mError = e;
 
-        e.printStackTrace();
+        Log.e(TAG, "Unexpected error", e);
         mListener.onConnectionDisconnected(e);
 
         disconnect();
@@ -621,7 +621,7 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
                 broadcastTCPMessage(handler, message, type);
             }
         } catch (InvalidProtocolBufferException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
         } catch (RuntimeException e) {
             // A bad message must end the connection, not crash the app (we run on the main thread).
             Log.e(TAG, "Unexpected error while handling " + type, e);
@@ -690,7 +690,7 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
 
     @Override
     public void onUDPConnectionError(Exception e) {
-        e.printStackTrace();
+        Log.e(TAG, "Unexpected error", e);
         if(mListener != null) mListener.onConnectionWarning("UDP connection thread failed. Falling back to TCP.");
         enableForceTCP();
         // TODO recover UDP thread automagically

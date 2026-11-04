@@ -81,10 +81,9 @@ public class HumlaTCP extends HumlaNetworkThread {
             else
                 mTCPSocket = mSocketFactory.createSocket(mHost, mPort);
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) { // SNI support requires at least API 17
-                SSLCertificateSocketFactory scsf = (SSLCertificateSocketFactory) SSLCertificateSocketFactory.getDefault(0);
-                scsf.setHostname(mTCPSocket, mHost);
-            }
+            // SNI
+            SSLCertificateSocketFactory scsf = (SSLCertificateSocketFactory) SSLCertificateSocketFactory.getDefault(0);
+            scsf.setHostname(mTCPSocket, mHost);
 
             mTCPSocket.setKeepAlive(true);
             mTCPSocket.startHandshake();
@@ -151,7 +150,7 @@ public class HumlaTCP extends HumlaNetworkThread {
                 if (mDataOutput != null) mDataOutput.close();
                 if (mTCPSocket != null) mTCPSocket.close();
             } catch (IOException e) {
-                e.printStackTrace();
+                Log.e(TAG, "Unexpected error", e);
             }
             mRunning = false;
 
@@ -181,7 +180,7 @@ public class HumlaTCP extends HumlaNetworkThread {
                     mDataOutput.writeInt(message.getSerializedSize());
                     message.writeTo(mDataOutput);
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    Log.e(TAG, "Unexpected error", e);
                     // TODO handle
                 }
             }
@@ -204,7 +203,7 @@ public class HumlaTCP extends HumlaNetworkThread {
                     mDataOutput.writeInt(length);
                     mDataOutput.write(message, 0, length);
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    Log.e(TAG, "Unexpected error", e);
                 }
             }
         });
@@ -228,7 +227,7 @@ public class HumlaTCP extends HumlaNetworkThread {
                     if (mTCPSocket != null)
                         mTCPSocket.close();
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    Log.e(TAG, "Unexpected error", e);
                 }
             }
         });

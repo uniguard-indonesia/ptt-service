@@ -17,6 +17,7 @@
 
 package com.uniguard.humla.model;
 
+import java.util.Locale;
 import com.google.protobuf.ByteString;
 
 public class User implements IUser, Comparable<User> {
@@ -264,6 +265,6 @@ public class User implements IUser, Comparable<User> {
 
     @Override
     public int compareTo(User another) {
-        return getName().toLowerCase().compareTo(another.getName().toLowerCase());
+        return getName().toLowerCase(Locale.ROOT).compareTo(another.getName().toLowerCase(Locale.ROOT));
     }
 }

@@ -15,12 +15,12 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package se.lublin.humla.test;
+package com.uniguard.humla;
 
 import junit.framework.TestCase;
 
-import se.lublin.humla.model.Channel;
-import se.lublin.humla.model.User;
+import com.uniguard.humla.model.Channel;
+import com.uniguard.humla.model.User;
 
 /**
  * Tests the Channel-User tree model.

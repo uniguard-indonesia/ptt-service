@@ -18,6 +18,7 @@
 package com.uniguard.humla.audio;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.media.AudioFormat;
@@ -80,6 +81,7 @@ public class AudioInput implements Runnable {
     }
 
 
+    @SuppressLint("MissingPermission") // RECORD_AUDIO is checked at the top of the method
     private static AudioRecord setupAudioRecord(Context context, int sampleRate, int audioSource)
             throws AudioInitializationException {
 
@@ -168,7 +170,7 @@ public class AudioInput implements Runnable {
             mRecordThread.join();
             mRecordThread = null;
         } catch (InterruptedException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
         }
     }
 

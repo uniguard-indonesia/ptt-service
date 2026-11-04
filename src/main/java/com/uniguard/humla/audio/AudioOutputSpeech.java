@@ -17,6 +17,7 @@
 
 package com.uniguard.humla.audio;
 
+import android.util.Log;
 import com.googlecode.javacpp.IntPointer;
 import com.uniguard.humla.audio.javacpp.CELT11;
 import com.uniguard.humla.audio.javacpp.CELT7;
@@ -41,6 +42,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * Created by andrew on 16/07/13.
  */
 public class AudioOutputSpeech implements Callable<AudioOutputSpeech.Result> {
+    private static final String TAG = "AudioOutputSpeech";
 
     interface TalkStateListener {
         public void onTalkStateUpdated(int session, TalkState state);
@@ -149,7 +151,7 @@ public class AudioOutputSpeech implements Callable<AudioOutputSpeech.Result> {
                     mJitterBuffer.put(packet);
                 }
             } catch (BufferOverflowException e) {
-                e.printStackTrace();
+                Log.e(TAG, "Unexpected error", e);
             }
         }
     }
@@ -240,9 +242,9 @@ public class AudioOutputSpeech implements Callable<AudioOutputSpeech.Result> {
                                 } while ((header & 0x80) > 0);
                             }
                         } catch (BufferOverflowException e) {
-                            e.printStackTrace();
+                            Log.e(TAG, "Unexpected error", e);
                         } catch (BufferUnderflowException e) {
-                            e.printStackTrace();
+                            Log.e(TAG, "Unexpected error", e);
                         }
 
                         if(availPackets >= mUser.getAverageAvailable())
@@ -278,7 +280,7 @@ public class AudioOutputSpeech implements Callable<AudioOutputSpeech.Result> {
                         decodedSamples = mDecoder.decodeFloat(null, 0, mOut, AudioHandler.FRAME_SIZE);
                     }
                 } catch (NativeAudioException e) {
-                    e.printStackTrace();
+                    Log.e(TAG, "Unexpected error", e);
                     decodedSamples = AudioHandler.FRAME_SIZE;
                 }
 

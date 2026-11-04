@@ -380,7 +380,7 @@ public class AudioHandler extends HumlaNetworkListener implements AudioInput.Aud
                     setCodec(codec);
                 }
             } catch (NativeAudioException e) {
-                e.printStackTrace();
+                Log.e(TAG, "Unexpected error", e);
             }
         }
     }
@@ -390,7 +390,7 @@ public class AudioHandler extends HumlaNetworkListener implements AudioInput.Aud
         try {
             setMaxBandwidth(msg.hasMaxBandwidth() ? msg.getMaxBandwidth() : -1);
         } catch (AudioException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Unexpected error", e);
         }
     }
 
@@ -405,7 +405,7 @@ public class AudioHandler extends HumlaNetworkListener implements AudioInput.Aud
             try {
                 setServerMuted(msg.getMute() || msg.getSelfMute() || msg.getSuppress());
             } catch (AudioException e) {
-                e.printStackTrace();
+                Log.e(TAG, "Unexpected error", e);
             }
         }
     }
@@ -434,7 +434,7 @@ public class AudioHandler extends HumlaNetworkListener implements AudioInput.Aud
                     try {
                         mEncoder.terminate();
                     } catch (NativeAudioException e) {
-                        e.printStackTrace();
+                        Log.e(TAG, "Unexpected error", e);
                     }
                 }
             }
@@ -467,7 +467,7 @@ public class AudioHandler extends HumlaNetworkListener implements AudioInput.Aud
                         mEncoder.encode(frame, frameSize);
                         mFrameCounter++;
                     } catch (NativeAudioException e) {
-                        e.printStackTrace();
+                        Log.e(TAG, "Unexpected error", e);
                     }
                 }
             }

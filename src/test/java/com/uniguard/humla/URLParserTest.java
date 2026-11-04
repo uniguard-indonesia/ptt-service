@@ -15,15 +15,15 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package se.lublin.humla.test;
+package com.uniguard.humla;
 
 import junit.framework.TestCase;
 
 import java.net.MalformedURLException;
 
-import se.lublin.humla.Constants;
-import se.lublin.humla.model.Server;
-import se.lublin.humla.util.MumbleURLParser;
+import com.uniguard.humla.Constants;
+import com.uniguard.humla.model.Server;
+import com.uniguard.humla.util.MumbleURLParser;
 
 /**
  * Tests the Mumble URL parser.
