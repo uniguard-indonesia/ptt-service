@@ -351,8 +351,12 @@ public class HumlaService extends Service implements IHumlaService, IHumlaSessio
         version.setOsVersion(Build.VERSION.RELEASE);
 
         final Mumble.Authenticate.Builder auth = Mumble.Authenticate.newBuilder();
-        auth.setUsername(mServer.getUsername());
-        auth.setPassword(mServer.getPassword());
+        if (mServer.getUsername() != null) {
+            auth.setUsername(mServer.getUsername());
+        }
+        if (mServer.getPassword() != null) {
+            auth.setPassword(mServer.getPassword());
+        }
         auth.addCeltVersions(CELT7.getBitstreamVersion());
         // FIXME: resolve issues with CELT 11 robot voices.
 //            auth.addCeltVersions(Constants.CELT_11_VERSION);
