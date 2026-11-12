@@ -6,7 +6,7 @@ pluginManagement {
     }
     plugins {
         // Keep in step with the AGP version in the app that includes this library.
-        id("com.android.library") version "9.1.0"
+        id("com.android.library") version "9.5.1"
     }
 }
 
